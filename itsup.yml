@@ -28,7 +28,8 @@ crowdsec:
 
 alert:
   command: >-
-    /bin/sh -c 'body=$(cat); exec "$1" message "$2" "$body" --subject "itsUP alert: $ITSUP_ALERT_UNIT"' telec-alert ${TELEC_BIN} ${TELEC_PERSON}
+    /bin/sh -c 'body=$(cat); exec "$1" message "$2" "$body" --subject "itsUP alert:
+    $ITSUP_ALERT_UNIT"' telec-alert ${TELEC_BIN} ${TELEC_PERSON}
 
 # Component versions
 versions:
@@ -38,4 +39,5 @@ versions:
   # don't surprise us.
   traefik: v3.7.8
   crowdsec: v1.7.8
-schemaVersion: 2.1.0
+  crowdsec_bouncer: v1.6.0
+schemaVersion: 2.2.0
