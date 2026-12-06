@@ -9,4 +9,15 @@ on:
 jobs:
   reconcile:
     uses: InstruktAI/itsUP/.github/workflows/reconcile.yml@main
-    secrets: inherit
+    secrets:
+      OVPN_HOST: ${{ secrets.OVPN_HOST }}
+      OVPN_CA: ${{ secrets.OVPN_CA }}
+      OVPN_CERT: ${{ secrets.OVPN_CERT }}
+      OVPN_USER_KEY: ${{ secrets.OVPN_USER_KEY }}
+      OVPN_TLS_AUTH_KEY: ${{ secrets.OVPN_TLS_AUTH_KEY }}
+      OVPN_USER_PASS: ${{ secrets.OVPN_USER_PASS }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
+      API_KEY: ${{ secrets.API_KEY }}
