@@ -8,5 +8,5 @@ on:
 
 jobs:
   reconcile:
-    uses: Morriz/itsUP/.github/workflows/reconcile.yml@main
+    uses: InstruktAI/itsUP/.github/workflows/reconcile.yml@main
     secrets: inherit
