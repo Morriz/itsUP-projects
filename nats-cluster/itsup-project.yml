@@ -1,0 +1,8 @@
+enabled: true
+ingress:
+  - service: nats-cluster
+    router: tcp
+    domain: nats.srv.instrukt.ai
+    port: 4222
+    proxyprotocol: null
+    ipv4_address: 172.20.0.252

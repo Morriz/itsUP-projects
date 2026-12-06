@@ -1,0 +1,13 @@
+services:
+  nats-cluster:
+    image: nats:2.15.3-alpine@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a
+    command: ["-c", "/etc/nats/instrukt.conf"]
+    restart: unless-stopped
+    volumes:
+      - ./files/nats.conf:/etc/nats/instrukt.conf:ro
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8222/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 4
