@@ -14,7 +14,8 @@
     "name": "sunfield.erpnext.instrukt.ai",
     "admin_password_env": "SUNFIELD_ADMIN_PASSWORD",
     "apps": [
-      "hrms"
+      "hrms",
+      "site_blueprint"
     ]
   }
 ]
