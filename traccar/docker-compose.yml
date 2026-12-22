@@ -53,3 +53,22 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+  # Locations serve the hours of this month and last; after that they go.
+  forget-locations:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    networks:
+      - default
+    mem_limit: 32m
+    depends_on:
+      traccar-db:
+        condition: service_healthy
+    environment:
+      - KEEP_DAYS=62
+      - PGHOST=traccar-db
+      - PGDATABASE=traccar
+      - PGUSER=traccar
+      - PGPASSWORD=${TRACCAR_DB_PASSWORD}
+    volumes:
+      - ./files/forget-locations.sh:/opt/traccar/forget-locations.sh:ro
+    command: ["sh", "/opt/traccar/forget-locations.sh"]
