@@ -67,7 +67,7 @@ def staff(company):
     people = records(
         company,
         "Employee",
-        ["name", "company", "holiday_list", CODE],
+        ["name", CODE],
         [["status", "=", "Active"], ["user_id", "is", "set"]],
     )
     for person in people:
@@ -94,13 +94,11 @@ def days_off(company, people, now):
         first, last = (date.fromisoformat(absence[end]) for end in ("from_date", "to_date"))
         if absence["employee"] in off:
             off[absence["employee"]] |= {first + timedelta(days=n) for n in range((last - first).days + 1)}
-    companies = records(company, "Company", ["name", "default_holiday_list"], [])
-    defaults = {entry["name"]: entry["default_holiday_list"] for entry in companies}
     for person in people:
-        name = person["holiday_list"] or defaults.get(person["company"])
-        if name:
-            holidays = record(company, "Holiday List", name)["holidays"]
-            off[person["name"]] |= {date.fromisoformat(day["holiday_date"]) for day in holidays}
+        url = f"{company['erpnext'].rstrip('/')}/api/method/hrms.api.get_holidays_for_employee"
+        query = urllib.parse.urlencode({"employee": person["name"]})
+        holidays = call("GET", f"{url}?{query}", company["login"])["message"]
+        off[person["name"]] |= {date.fromisoformat(day["holiday_date"]) for day in holidays}
     return {name: sorted(day for day in days if day >= since) for name, days in off.items()}
 
 

@@ -4,6 +4,8 @@ adapter: postgres
 env:
   PG_SERVICE: traccar-db
   PGUSER: traccar
+  # Locations are deleted on time everywhere: the archives never hold them.
+  PG_SKIP_ROWS: tc_positions
 exclude:
   - db # live PostgreSQL data directory, replaced by the dump
   - photon # map data, built again from its download when missing
