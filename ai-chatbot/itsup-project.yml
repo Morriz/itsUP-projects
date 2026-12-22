@@ -6,7 +6,6 @@ ingress:
     tls:
       main: auth.instrukt.ai
       sans:
-        - maurice.instrukt.ai
         - chemel.instrukt.ai
         - storytrail.instrukt.ai
         - indy-news.instrukt.ai
