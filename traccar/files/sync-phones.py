@@ -10,7 +10,7 @@ The app sends day and night. Each phone therefore has a calendar of its person's
 working hours, and Traccar drops every location outside it before storing it
 (FILTER_CALENDAR). They come from the person's Shift Assignments in ERPNext, which say
 what applied on which day, without the time they are away or on holiday. A phone is never
-added without its calendar. When a calendar changes, as when someone turns out to have
+added without its calendar. When a calendar has changed, as when someone turns out to have
 been away, what was stored outside it is deleted.
 
 COMPANIES is base64 of a JSON list of {"erpnext": <site address>, "login": <its
@@ -144,27 +144,26 @@ def working_hours(company, people, now):
     # Whole weeks, so that a calendar changes once a week and not every day.
     monday = now.date() - timedelta(days=now.weekday())
     first, last = monday - KEPT - timedelta(days=7), monday + AHEAD
-    planned = {person["name"]: {} for person in people}
-    starts = {}
-    fields, active = ["employee", "shift_type", "start_date", "end_date"], [["status", "=", "Active"], ["docstatus", "=", 1]]
-    for shift in records(company, "Shift Assignment", fields, active):
-        person = shift["employee"]
-        if person in planned:
-            begins = date.fromisoformat(shift["start_date"])
-            starts[person] = min(begins, starts.get(person, begins))
-            until = min(last, date.fromisoformat(shift["end_date"])) if shift["end_date"] else last
-            for day in days_from(max(first, begins), until):
-                planned[person].setdefault(day, set()).add(hours[shift["shift_type"]])
     joined = {person["name"]: date.fromisoformat(person["date_of_joining"]) for person in people}
+    planned = {}
+    fields = ["employee", "shift_type", "start_date", "end_date", "status"]
+    for shift in records(company, "Shift Assignment", fields, [["docstatus", "=", 1]]):
+        person, begins = shift["employee"], date.fromisoformat(shift["start_date"])
+        ends = date.fromisoformat(shift["end_date"]) if shift["end_date"] else last
+        # ERPNext sets a shift that is over to Inactive; one still to come was switched off.
+        if person not in joined or (shift["status"] == "Inactive" and ends >= now.date()):
+            continue
+        days = planned.setdefault(person, {})
+        for day in days_from(max(first, begins), min(last, ends)):
+            days.setdefault(day, set()).add(hours[shift["shift_type"]])
     (off, parts), found = absences(company, people), {}
-    for person, shifts in planned.items():
+    for person, start in joined.items():
         found[person] = []
-        for day in sorted(days_from(first, last) - off[person]):
-            # The usual hours count from someone's first day until ERPNext has their own.
-            if day < starts.get(person, date.max):
-                today = {usual} if day >= joined[person] and WEEK[day.weekday()] in usual_days else set()
-            else:
-                today = shifts.get(day, set())
+        for day in sorted(day for day in days_from(first, last) - off[person] if day >= start):
+            if person in planned:
+                today = planned[person].get(day, set())
+            else:  # the usual hours, until ERPNext has someone's own
+                today = {usual} if WEEK[day.weekday()] in usual_days else set()
             for begins, ends in sorted(today):
                 until = day + timedelta(days=ends <= begins)  # a night shift ends the next day
                 found[person].append((datetime.combine(day, begins, zone), datetime.combine(until, ends, zone)))
@@ -217,8 +216,9 @@ def sync_calendars(company, people, now):
             entry = {**entry, "data": data, "attributes": {}}
             call("PUT", f"{TRACCAR}/calendars/{entry['id']}", login, entry)
             print("changed working hours", flush=True)
-        # Once the phone follows this calendar, and until it has succeeded.
-        if entry["id"] in phones and not entry["attributes"].get("cleaned"):
+        # A round after a change, when the phone follows the calendar and hours that are
+        # recorded one after another are all there, and until it has succeeded.
+        elif entry["id"] in phones and not entry["attributes"].get("cleaned"):
             for begins, ends in outside(working, now):
                 begins, ends = (utc(at, "%Y-%m-%dT%H:%M:%SZ") for at in (begins, ends))
                 query = urllib.parse.urlencode({"deviceId": phones[entry["id"]], "from": begins, "to": ends})

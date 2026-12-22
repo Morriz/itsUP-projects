@@ -140,7 +140,7 @@ services:
         condition: service_healthy
     environment:
       # Raise it with a change to the script: the file alone restarts nothing.
-      - SCRIPT_VERSION=4
+      - SCRIPT_VERSION=5
       - COMPANIES=${PHONE_COMPANIES}
       # The working hours of someone whose own are not in ERPNext yet.
       - WORK_DAYS=MO,TU,WE,TH,FR,SA
