@@ -9,7 +9,7 @@ mistake in ERPNext can be undone without losing anything.
 The app sends day and night. Each phone therefore has a calendar of its person's
 working hours, and Traccar drops every location outside it before storing it
 (FILTER_CALENDAR). They come from the person's Shift Assignments in ERPNext, which say
-what applied on which day, without the days they are away or on holiday. A phone is never
+what applied on which day, without the time they are away or on holiday. A phone is never
 added without its calendar. When a calendar changes, as when someone turns out to have
 been away, what was stored outside it is deleted.
 
@@ -64,7 +64,7 @@ def staff(company):
     people = records(
         company,
         "Employee",
-        ["name", CODE],
+        ["name", CODE, "date_of_joining"],
         [["status", "=", "Active"], ["user_id", "is", "set"]],
     )
     for person in people:
@@ -81,44 +81,54 @@ def days_from(first, last):
     return {first + timedelta(days=n) for n in range((last - first).days + 1)}
 
 
-def days_off(company, people):
-    """The days each person does not work: whole days away, and their holidays."""
+def absences(company, people):
+    """When each person does not work: whole days away or on holiday, and parts of a day."""
+    zone = ZoneInfo(os.environ["WORK_TIMEZONE"])
     off = {person["name"]: set() for person in people}
+    parts = {person["name"]: [] for person in people}
+    # Half a day of leave is a whole one here: ERPNext does not say which half.
     leave = records(
         company,
         "Leave Application",
-        ["employee", "from_date", "to_date", "half_day", "half_day_date"],
+        ["employee", "from_date", "to_date"],
         [["status", "in", ["Open", "Approved"]], ["docstatus", "<", 2]],
     )
     for absence in leave:
         if absence["employee"] in off:
-            away = days_from(*(date.fromisoformat(absence[end]) for end in ("from_date", "to_date")))
-            if absence["half_day"]:
-                away.discard(date.fromisoformat(absence["half_day_date"] or absence["from_date"]))
-            off[absence["employee"]] |= away
-    # An absence the site could not take as leave (erpnext/procedure/record-absence).
+            off[absence["employee"]] |= days_from(*(date.fromisoformat(absence[end]) for end in ("from_date", "to_date")))
+    # An absence recorded as a calendar entry (erpnext/procedure/record-absence).
     entries = records(
         company,
         "Event",
-        ["starts_on", "ends_on", "event_participants.reference_docname as employee"],
+        ["all_day", "starts_on", "ends_on", "event_participants.reference_docname as employee"],
         [
             ["event_type", "=", "Public"],
             ["event_category", "=", "Other"],
-            ["all_day", "=", 1],
             ["status", "!=", "Cancelled"],
             ["Event Participants", "reference_doctype", "=", "Employee"],
         ],
     )
     for entry in entries:
         if entry["employee"] in off:
-            first, last = (date.fromisoformat(at[:10]) for at in (entry["starts_on"], entry["ends_on"] or entry["starts_on"]))
-            off[entry["employee"]] |= days_from(first, last)
+            begins, ends = (datetime.fromisoformat(at) for at in (entry["starts_on"], entry["ends_on"] or entry["starts_on"]))
+            if entry["all_day"] or not entry["ends_on"]:
+                off[entry["employee"]] |= days_from(begins.date(), ends.date())
+            else:
+                parts[entry["employee"]].append((begins.replace(tzinfo=zone), ends.replace(tzinfo=zone)))
     for person in people:
         url = f"{company['erpnext'].rstrip('/')}/api/method/hrms.api.get_holidays_for_employee"
         query = urllib.parse.urlencode({"employee": person["name"]})
         holidays = call("GET", f"{url}?{query}", company["login"])["message"]
         off[person["name"]] |= {date.fromisoformat(day["holiday_date"]) for day in holidays}
-    return off
+    return off, parts
+
+
+def without(working, parts):
+    """The working periods with parts of them taken out."""
+    for gone, back in parts:
+        pieces = [piece for begins, ends in working for piece in ((begins, min(ends, gone)), (max(begins, back), ends))]
+        working = [(begins, ends) for begins, ends in pieces if begins < ends]
+    return working
 
 
 def working_hours(company, people, now):
@@ -145,18 +155,20 @@ def working_hours(company, people, now):
             until = min(last, date.fromisoformat(shift["end_date"])) if shift["end_date"] else last
             for day in days_from(max(first, begins), until):
                 planned[person].setdefault(day, set()).add(hours[shift["shift_type"]])
-    off, found = days_off(company, people), {}
+    joined = {person["name"]: date.fromisoformat(person["date_of_joining"]) for person in people}
+    (off, parts), found = absences(company, people), {}
     for person, shifts in planned.items():
         found[person] = []
         for day in sorted(days_from(first, last) - off[person]):
-            # The usual hours count until the first day ERPNext has someone's own.
+            # The usual hours count from someone's first day until ERPNext has their own.
             if day < starts.get(person, date.max):
-                today = {usual} if WEEK[day.weekday()] in usual_days else set()
+                today = {usual} if day >= joined[person] and WEEK[day.weekday()] in usual_days else set()
             else:
                 today = shifts.get(day, set())
             for begins, ends in sorted(today):
                 until = day + timedelta(days=ends <= begins)  # a night shift ends the next day
                 found[person].append((datetime.combine(day, begins, zone), datetime.combine(until, ends, zone)))
+        found[person] = without(found[person], parts[person])
     return found
 
 

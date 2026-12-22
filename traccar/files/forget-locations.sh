@@ -4,6 +4,23 @@
 # container, so it shows up as restarting and is tried again.
 set -eu
 
+# Traccar also notes on the phone itself where it last stopped, for its own alerts,
+# which nobody here uses. That place would outlive the locations and end up in the
+# backups, so it is never stored.
+psql -X -q -v ON_ERROR_STOP=1 <<'SQL'
+BEGIN;
+CREATE OR REPLACE FUNCTION forget_last_stop() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.motionlatitude := 0;
+  NEW.motionlongitude := 0;
+  RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER forget_last_stop BEFORE INSERT OR UPDATE ON tc_devices
+  FOR EACH ROW EXECUTE FUNCTION forget_last_stop();
+UPDATE tc_devices SET motionlatitude = 0 WHERE motionlatitude <> 0 OR motionlongitude <> 0;
+COMMIT;
+SQL
+
 while :; do
   psql -X -q -v ON_ERROR_STOP=1 -v keep="$KEEP_DAYS days" <<'SQL'
 BEGIN;
