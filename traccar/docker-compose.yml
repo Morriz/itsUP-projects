@@ -83,6 +83,9 @@ services:
     networks:
       - default
     mem_limit: 64m
+    environment:
+      # Raise it with a change to the script: the file alone restarts nothing.
+      - SCRIPT_VERSION=2
     expose:
       - 8080/tcp
     volumes:

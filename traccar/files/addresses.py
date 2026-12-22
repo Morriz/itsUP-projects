@@ -2,7 +2,9 @@
 
 Traccar reads a street only from a numbered house, and leaves out the names of
 streets and buildings. This passes on the nearest house or street, or else the
-nearest known place, as one line in `label`, which Traccar shows as it is.
+nearest known place, as one line in `label`, which Traccar shows as it is. The
+line names the village (`district`) next to the municipality (`city`), because
+an address in the countryside is known by its village.
 """
 
 import json
@@ -22,7 +24,9 @@ def nearest(place, layers):
 
 def label(place):
     street = " ".join(place[key] for key in ("street", "housenumber") if key in place)
-    parts = [place.get("name"), street, place.get("city") or place.get("county"), place.get("country")]
+    town = place.get("city") or place.get("county")
+    parts = [place.get("name"), street, place.get("locality"), place.get("district"), town]
+    parts += [place.get("postcode"), place.get("country")]
     return ", ".join(dict.fromkeys(part for part in parts if part))
 
 
