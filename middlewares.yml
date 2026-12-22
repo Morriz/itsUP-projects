@@ -3,6 +3,49 @@
 # Edit values below, then commit to git
 # Secrets referenced as ${VAR} - deployment injects live values
 
+# Retired addresses that forward visitors to the main site. itsup-project.yml has
+# no redirect option, so the routes live here. They only answer while the names
+# still resolve to this installation.
+# Temporary (302) on purpose: browsers cache a permanent redirect, which would
+# stop a name from being reused later.
+http:
+  middlewares:
+    maurice-to-instrukt-ai:
+      redirectRegex:
+        regex: '^https?://maurice\.instrukt\.ai(:[0-9]+)?/.*'
+        replacement: https://instrukt.ai/
+        permanent: false
+    www-to-instrukt-ai:
+      redirectRegex:
+        regex: '^https?://www\.instrukt\.ai(:[0-9]+)?/(.*)'
+        replacement: https://instrukt.ai/$2
+        permanent: false
+  routers:
+    maurice-to-instrukt-ai:
+      entryPoints: [web]
+      rule: Host(`maurice.instrukt.ai`)
+      middlewares: [maurice-to-instrukt-ai]
+      service: noop@internal
+    maurice-to-instrukt-ai-secure:
+      entryPoints: [web-secure]
+      rule: Host(`maurice.instrukt.ai`)
+      middlewares: [maurice-to-instrukt-ai]
+      service: noop@internal
+      tls:
+        certResolver: letsencrypt
+    www-to-instrukt-ai:
+      entryPoints: [web]
+      rule: Host(`www.instrukt.ai`)
+      middlewares: [www-to-instrukt-ai]
+      service: noop@internal
+    www-to-instrukt-ai-secure:
+      entryPoints: [web-secure]
+      rule: Host(`www.instrukt.ai`)
+      middlewares: [www-to-instrukt-ai]
+      service: noop@internal
+      tls:
+        certResolver: letsencrypt
+
 # middlewares:
 #   default-headers:
 #     headers:
