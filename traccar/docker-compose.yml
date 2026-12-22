@@ -20,8 +20,12 @@ services:
       - PROTOCOLS_ENABLE=osmand
       - WEB_MCP_ENABLE=true
       - WEB_URL=https://traccar.srv.instrukt.ai
-      # Locations are not sent to an outside address service.
-      - GEOCODER_ENABLE=false
+      # Addresses come from the addresses service below, when a report is read.
+      - GEOCODER_ENABLE=true
+      - GEOCODER_TYPE=geocodejson
+      - GEOCODER_URL=http://addresses:8080/reverse
+      - GEOCODER_FORMAT=%f
+      - GEOCODER_CACHE_SIZE=1000
       # At info level every received location is also written to the log.
       - LOGGER_CONSOLE=true
       - LOGGER_LEVEL=warning
@@ -72,3 +76,54 @@ services:
     volumes:
       - ./files/forget-locations.sh:/opt/traccar/forget-locations.sh:ro
     command: ["sh", "/opt/traccar/forget-locations.sh"]
+  # Turns a location into one line of address, with the photon service below.
+  addresses:
+    image: python:3.13-alpine
+    restart: unless-stopped
+    networks:
+      - default
+    mem_limit: 64m
+    expose:
+      - 8080/tcp
+    volumes:
+      - ./files/addresses.py:/opt/traccar/addresses.py:ro
+    command: ["python", "/opt/traccar/addresses.py"]
+  # Finds the nearest place to a location in OpenStreetMap data kept here.
+  photon:
+    image: eclipse-temurin:21-jre-alpine
+    restart: unless-stopped
+    networks:
+      - default
+    mem_limit: 640m
+    environment:
+      - PHOTON_VERSION=1.3.0
+      - PHOTON_SHA256=a89707c0045e4807b2a1180e132e68e108d998709f48b6c94b98a6e281f571a5
+      - MAP=europe/portugal/photon-dump-portugal
+    expose:
+      - 2322/tcp
+    volumes:
+      - ./photon:/photon
+      - ./files/serve-photon.sh:/opt/traccar/serve-photon.sh:ro
+    command: ["sh", "/opt/traccar/serve-photon.sh"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2322/status"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20m
+      retries: 3
+  # Gives every person of a company a phone code, and keeps the phones equal to
+  # the company's staff records.
+  sync-phones:
+    image: python:3.13-alpine
+    restart: unless-stopped
+    networks:
+      - default
+    mem_limit: 64m
+    depends_on:
+      traccar:
+        condition: service_healthy
+    environment:
+      - COMPANIES=${PHONE_COMPANIES}
+    volumes:
+      - ./files/sync-phones.py:/opt/traccar/sync-phones.py:ro
+    command: ["python", "/opt/traccar/sync-phones.py"]

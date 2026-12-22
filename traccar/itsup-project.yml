@@ -1,11 +1,11 @@
 enabled: true
 ingress:
-  # Phones post locations here. Every name reaches the same server; one neutral
-  # name per company, so a company can later move to its own server without
-  # changing a phone. This repo is public: never put a company name here.
+  # Phones post locations here, each company at <company>.traccar.instrukt.ai.
+  # Every name reaches the same server, so a company can later move to its own
+  # without changing a phone.
   - service: traccar
     router: http
     port: 5055
     ipv4_address: 172.20.0.250 # dialled by the traccar-admin project
     tls:
-      main: t1.track.instrukt.ai
+      main: sunfield.traccar.instrukt.ai

@@ -6,3 +6,4 @@ env:
   PGUSER: traccar
 exclude:
   - db # live PostgreSQL data directory, replaced by the dump
+  - photon # map data, built again from its download when missing
