@@ -1,8 +1,9 @@
-enabled: true
+enabled: false
 ingress:
 - service: ai-assistant-web
   router: http
   domain: utrecht.ai-assistent.app
   port: 8080
-egress:
-- minio:minio-app
+# Loads its data from MinIO at start. To enable it again, enable minio and restore:
+# egress:
+# - minio:minio-app
