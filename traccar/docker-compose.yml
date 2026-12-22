@@ -143,7 +143,7 @@ services:
       - SCRIPT_VERSION=6
       - COMPANIES=${PHONE_COMPANIES}
       # The working hours of someone whose own are not in ERPNext yet.
-      - WORK_DAYS=MO,TU,WE,TH,FR,SA
+      - WORK_DAYS=MO,TU,WE,TH,FR
       - WORK_STARTS=07:00
       - WORK_ENDS=19:00
       - WORK_TIMEZONE=Europe/Lisbon
