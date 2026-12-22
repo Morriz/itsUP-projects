@@ -1,4 +1,4 @@
-enabled: true
+enabled: false
 ingress:
 - service: indie-comics-app
   router: http
