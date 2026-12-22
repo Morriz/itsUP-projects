@@ -2,6 +2,8 @@ services:
   traccar:
     image: traccar/traccar:6.18.1
     restart: unless-stopped
+    networks:
+      - default
     mem_limit: 512m
     depends_on:
       traccar-db:
@@ -35,6 +37,8 @@ services:
   traccar-db:
     image: postgres:16-alpine
     restart: unless-stopped
+    networks:
+      - default
     mem_limit: 256m
     environment:
       - POSTGRES_DB=traccar
