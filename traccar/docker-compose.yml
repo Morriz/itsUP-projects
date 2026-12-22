@@ -26,6 +26,9 @@ services:
       - GEOCODER_URL=http://addresses:8080/reverse
       - GEOCODER_FORMAT=%f
       - GEOCODER_CACHE_SIZE=1000
+      # Drops a location outside its phone's working hours before it is stored;
+      # sync-phones keeps those hours.
+      - FILTER_CALENDAR=true
       # At info level every received location is also written to the log.
       - LOGGER_CONSOLE=true
       - LOGGER_LEVEL=warning
@@ -135,6 +138,11 @@ services:
         condition: service_healthy
     environment:
       - COMPANIES=${PHONE_COMPANIES}
+      # The working hours of someone whose own are not in ERPNext yet.
+      - WORK_DAYS=MO,TU,WE,TH,FR,SA
+      - WORK_STARTS=07:00
+      - WORK_ENDS=19:00
+      - WORK_TIMEZONE=Europe/Lisbon
     volumes:
       - ./files/sync-phones.py:/opt/traccar/sync-phones.py:ro
     command: ["python", "/opt/traccar/sync-phones.py"]
