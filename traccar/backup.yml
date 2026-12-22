@@ -1,0 +1,8 @@
+# The nightly archive carries a logical dump (under _backup/) instead of a copy
+# of the running data directory.
+adapter: postgres
+env:
+  PG_SERVICE: traccar-db
+  PGUSER: traccar
+exclude:
+  - db # live PostgreSQL data directory, replaced by the dump

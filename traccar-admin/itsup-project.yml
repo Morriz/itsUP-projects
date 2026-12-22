@@ -1,0 +1,11 @@
+# Traccar's web, API and MCP side. A separate fixed-address project, so that the
+# LAN gate below is applied to it and the phone route stays public.
+enabled: true
+host: 172.20.0.250 # pinned in projects/traccar
+ingress:
+  # LAN-origin gate, same as projects/itsup: admits the LAN, denies the internet.
+  - domain: traccar.srv.instrukt.ai
+    port: 8082
+    router: http
+    allow_source_ips:
+      - 192.168.1.1/32

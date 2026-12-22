@@ -1,0 +1,51 @@
+services:
+  traccar:
+    image: traccar/traccar:6.18.1
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      traccar-db:
+        condition: service_healthy
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xmx256m
+      - CONFIG_USE_ENVIRONMENT_VARIABLES=true
+      - DATABASE_DRIVER=org.postgresql.Driver
+      - DATABASE_URL=jdbc:postgresql://traccar-db:5432/traccar
+      - DATABASE_USER=traccar
+      - DATABASE_PASSWORD=${TRACCAR_DB_PASSWORD}
+      - DATABASE_MAX_POOL_SIZE=5
+      # Only the phone app's protocol; the other ~250 stay closed.
+      - PROTOCOLS_ENABLE=osmand
+      - WEB_MCP_ENABLE=true
+      - WEB_URL=https://traccar.srv.instrukt.ai
+      # Locations are not sent to an outside address service.
+      - GEOCODER_ENABLE=false
+      # At info level every received location is also written to the log.
+      - LOGGER_CONSOLE=true
+      - LOGGER_LEVEL=warning
+    expose:
+      - 5055/tcp
+      - 8082/tcp
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8082/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 2m
+      retries: 3
+  traccar-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      - POSTGRES_DB=traccar
+      - POSTGRES_USER=traccar
+      - POSTGRES_PASSWORD=${TRACCAR_DB_PASSWORD}
+    expose:
+      - 5432/tcp
+    volumes:
+      - ./db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U traccar -d traccar"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
