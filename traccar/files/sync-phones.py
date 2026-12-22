@@ -205,7 +205,9 @@ def sync_calendars(company, people, now):
     """The Traccar calendar of each person, by staff record."""
     login = company["traccar"]
     known = {entry["name"]: entry for entry in call("GET", f"{TRACCAR}/calendars", login)}
-    phones = {phone["calendarId"]: phone["id"] for phone in call("GET", f"{TRACCAR}/devices", login)}
+    phones = {}  # a person who got a new code has two for a while
+    for phone in call("GET", f"{TRACCAR}/devices", login):
+        phones.setdefault(phone["calendarId"], []).append(phone["id"])
     ids = {}
     for person, working in working_hours(company, people, now).items():
         entry, data = known.get(person), calendar(working)
@@ -221,8 +223,9 @@ def sync_calendars(company, people, now):
         elif entry["id"] in phones and not entry["attributes"].get("cleaned"):
             for begins, ends in outside(working, now):
                 begins, ends = (utc(at, "%Y-%m-%dT%H:%M:%SZ") for at in (begins, ends))
-                query = urllib.parse.urlencode({"deviceId": phones[entry["id"]], "from": begins, "to": ends})
-                call("DELETE", f"{TRACCAR}/positions?{query}", login)
+                for phone in phones[entry["id"]]:
+                    query = urllib.parse.urlencode({"deviceId": phone, "from": begins, "to": ends})
+                    call("DELETE", f"{TRACCAR}/positions?{query}", login)
             call("PUT", f"{TRACCAR}/calendars/{entry['id']}", login, {**entry, "attributes": {"cleaned": True}})
             print("deleted what was stored outside working hours", flush=True)
         ids[person] = entry["id"]
