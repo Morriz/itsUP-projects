@@ -27,9 +27,10 @@ crowdsec:
   - crowdsecurity/appsec-virtual-patching
 
 alert:
-  command: >-
-    /bin/sh -c 'body=$(cat); exec "$1" message "$2" "$body" --subject "itsUP alert:
-    $ITSUP_ALERT_UNIT"' telec-alert ${TELEC_BIN} ${TELEC_PERSON}
+  # Sends to the owner's Telegram. The script reads TELEGRAM_BOT_TOKEN and
+  # TELEGRAM_CHAT_ID from the itsUP secrets itself, so neither is visible in
+  # the process list.
+  command: .venv/bin/python projects/telegram-alert.py
 
 # Component versions
 versions:
