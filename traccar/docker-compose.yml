@@ -88,7 +88,7 @@ services:
     mem_limit: 64m
     environment:
       # Raise it with a change to the script: the file alone restarts nothing.
-      - SCRIPT_VERSION=2
+      - SCRIPT_VERSION=3
     expose:
       - 8080/tcp
     volumes:
@@ -138,7 +138,7 @@ services:
         condition: service_healthy
     environment:
       # Raise it with a change to the script: the file alone restarts nothing.
-      - SCRIPT_VERSION=2
+      - SCRIPT_VERSION=3
       - COMPANIES=${PHONE_COMPANIES}
       # The working hours of someone whose own are not in ERPNext yet.
       - WORK_DAYS=MO,TU,WE,TH,FR,SA

@@ -7,11 +7,11 @@ longer on a staff record is switched off at once and deleted a week later, so a
 mistake in ERPNext can be undone without losing anything.
 
 The app sends day and night. Each phone therefore has a calendar of its person's
-working days and hours in ERPNext (Shift Schedule Assignment), without the days they
-are away or on holiday, and Traccar drops every location outside it before storing it
-(FILTER_CALENDAR). A phone is never added without its calendar. When a calendar
-changes, as when someone turns out to have been away, what was stored outside it is
-deleted.
+working hours, and Traccar drops every location outside it before storing it
+(FILTER_CALENDAR). They come from the person's Shift Assignments in ERPNext, which say
+what applied on which day, without the days they are away or on holiday. A phone is never
+added without its calendar. When a calendar changes, as when someone turns out to have
+been away, what was stored outside it is deleted.
 
 COMPANIES is base64 of a JSON list of {"erpnext": <site address>, "login": <its
 Authorization value>, "traccar": <its Authorization value>}. Names, codes and
@@ -36,7 +36,9 @@ KEEP_SWITCHED_OFF = timedelta(days=7)
 CODE = "attendance_device_id"
 # As far back as locations are kept (KEEP_DAYS of forget-locations).
 KEPT = timedelta(days=62)
-WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+# How far ahead a calendar reaches; ERPNext plans shifts 90 days ahead.
+AHEAD = timedelta(days=91)
+WEEK = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 
 
 def call(method, url, login, body=None):
@@ -58,11 +60,6 @@ def records(company, doctype, fields, filters):
     return call("GET", f"{url}?{query}", company["login"])["data"]
 
 
-def record(company, doctype, name):
-    url = f"{company['erpnext'].rstrip('/')}/api/resource/{urllib.parse.quote(doctype)}/{urllib.parse.quote(name, safe='')}"
-    return call("GET", url, company["login"])["data"]
-
-
 def staff(company):
     people = records(
         company,
@@ -80,77 +77,110 @@ def staff(company):
     return people
 
 
-def days_off(company, people, now):
+def days_from(first, last):
+    return {first + timedelta(days=n) for n in range((last - first).days + 1)}
+
+
+def days_off(company, people):
     """The days each person does not work: whole days away, and their holidays."""
-    since = (now - KEPT).date()
     off = {person["name"]: set() for person in people}
     leave = records(
         company,
         "Leave Application",
-        ["employee", "from_date", "to_date"],
-        [["status", "in", ["Open", "Approved"]], ["half_day", "=", 0], ["to_date", ">=", since.isoformat()]],
+        ["employee", "from_date", "to_date", "half_day", "half_day_date"],
+        [["status", "in", ["Open", "Approved"]], ["docstatus", "<", 2]],
     )
     for absence in leave:
-        first, last = (date.fromisoformat(absence[end]) for end in ("from_date", "to_date"))
         if absence["employee"] in off:
-            off[absence["employee"]] |= {first + timedelta(days=n) for n in range((last - first).days + 1)}
+            away = days_from(*(date.fromisoformat(absence[end]) for end in ("from_date", "to_date")))
+            if absence["half_day"]:
+                away.discard(date.fromisoformat(absence["half_day_date"] or absence["from_date"]))
+            off[absence["employee"]] |= away
+    # An absence the site could not take as leave (erpnext/procedure/record-absence).
+    entries = records(
+        company,
+        "Event",
+        ["starts_on", "ends_on", "event_participants.reference_docname as employee"],
+        [
+            ["event_type", "=", "Public"],
+            ["event_category", "=", "Other"],
+            ["all_day", "=", 1],
+            ["status", "!=", "Cancelled"],
+            ["Event Participants", "reference_doctype", "=", "Employee"],
+        ],
+    )
+    for entry in entries:
+        if entry["employee"] in off:
+            first, last = (date.fromisoformat(at[:10]) for at in (entry["starts_on"], entry["ends_on"] or entry["starts_on"]))
+            off[entry["employee"]] |= days_from(first, last)
     for person in people:
         url = f"{company['erpnext'].rstrip('/')}/api/method/hrms.api.get_holidays_for_employee"
         query = urllib.parse.urlencode({"employee": person["name"]})
         holidays = call("GET", f"{url}?{query}", company["login"])["message"]
         off[person["name"]] |= {date.fromisoformat(day["holiday_date"]) for day in holidays}
-    return {name: sorted(day for day in days if day >= since) for name, days in off.items()}
+    return off
 
 
-def working_weeks(company, people):
-    """Each person's shifts as (weekdays, start, end); the usual ones until ERPNext has theirs."""
-    usual = (
-        [day for day in WEEK if day[:2].upper() in os.environ["WORK_DAYS"].split(",")],
-        clock.fromisoformat(os.environ["WORK_STARTS"]),
-        clock.fromisoformat(os.environ["WORK_ENDS"]),
-    )
-    found = {person["name"]: [] for person in people}
-    fields, enabled = ["employee", "shift_schedule"], [["enabled", "=", 1], ["shift_status", "=", "Active"]]
-    for assigned in records(company, "Shift Schedule Assignment", fields, enabled):
-        if assigned["employee"] in found:
-            schedule = record(company, "Shift Schedule", assigned["shift_schedule"])
-            shift = record(company, "Shift Type", schedule["shift_type"])
-            # ERPNext writes 7:00:00 for a time before ten.
-            start, end = (clock.fromisoformat(shift[at].split(".")[0].zfill(8)) for at in ("start_time", "end_time"))
-            days = {row["day"] for row in schedule["repeat_on_days"]}
-            found[assigned["employee"]].append(([day for day in WEEK if day in days], start, end))
-    return {person: sorted(shifts) or [usual] for person, shifts in found.items()}
+def working_hours(company, people, now):
+    """Each person's working periods, from as far back as locations are kept."""
+    zone = ZoneInfo(os.environ["WORK_TIMEZONE"])
+    usual_days = os.environ["WORK_DAYS"].split(",")
+    usual = tuple(clock.fromisoformat(os.environ[at]) for at in ("WORK_STARTS", "WORK_ENDS"))
+    # ERPNext writes 7:00:00 for a time before ten.
+    hours = {
+        shift["name"]: tuple(clock.fromisoformat(shift[at].split(".")[0].zfill(8)) for at in ("start_time", "end_time"))
+        for shift in records(company, "Shift Type", ["name", "start_time", "end_time"], [])
+    }
+    # Whole weeks, so that a calendar changes once a week and not every day.
+    monday = now.date() - timedelta(days=now.weekday())
+    first, last = monday - KEPT - timedelta(days=7), monday + AHEAD
+    planned = {person["name"]: {} for person in people}
+    starts = {}
+    fields, active = ["employee", "shift_type", "start_date", "end_date"], [["status", "=", "Active"], ["docstatus", "=", 1]]
+    for shift in records(company, "Shift Assignment", fields, active):
+        person = shift["employee"]
+        if person in planned:
+            begins = date.fromisoformat(shift["start_date"])
+            starts[person] = min(begins, starts.get(person, begins))
+            until = min(last, date.fromisoformat(shift["end_date"])) if shift["end_date"] else last
+            for day in days_from(max(first, begins), until):
+                planned[person].setdefault(day, set()).add(hours[shift["shift_type"]])
+    off, found = days_off(company, people), {}
+    for person, shifts in planned.items():
+        found[person] = []
+        for day in sorted(days_from(first, last) - off[person]):
+            # The usual hours count until the first day ERPNext has someone's own.
+            if day < starts.get(person, date.max):
+                today = {usual} if WEEK[day.weekday()] in usual_days else set()
+            else:
+                today = shifts.get(day, set())
+            for begins, ends in sorted(today):
+                until = day + timedelta(days=ends <= begins)  # a night shift ends the next day
+                found[person].append((datetime.combine(day, begins, zone), datetime.combine(until, ends, zone)))
+    return found
 
 
-def calendar(shifts, off):
-    zone = os.environ["WORK_TIMEZONE"]
+def utc(at, form):
+    return at.astimezone(timezone.utc).strftime(form)
+
+
+def calendar(working):
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//sync-phones//EN"]
-    for number, (days, start, end) in enumerate(shifts):
-        first = date(2026, 1, 5) + timedelta(days=WEEK.index(days[0]))  # counted from a Monday
-        last = first + timedelta(days=end <= start)  # a night shift ends the next day
+    for begins, ends in working:
         lines += [
             "BEGIN:VEVENT",
-            f"UID:shift-{number}",
+            f"UID:{utc(begins, '%Y%m%dT%H%M%SZ')}-{utc(ends, '%Y%m%dT%H%M%SZ')}",
             "DTSTAMP:20260101T000000Z",
-            f"DTSTART;TZID={zone}:{first:%Y%m%d}T{start:%H%M%S}",
-            f"DTEND;TZID={zone}:{last:%Y%m%d}T{end:%H%M%S}",
-            f"RRULE:FREQ=WEEKLY;BYDAY={','.join(day[:2].upper() for day in days)}",
-            *(f"EXDATE;TZID={zone}:{day:%Y%m%d}T{start:%H%M%S}" for day in off),
+            f"DTSTART:{utc(begins, '%Y%m%dT%H%M%SZ')}",
+            f"DTEND:{utc(ends, '%Y%m%dT%H%M%SZ')}",
             "END:VEVENT",
         ]
     return base64.b64encode("\r\n".join([*lines, "END:VCALENDAR", ""]).encode()).decode()
 
 
-def outside(shifts, off, now):
+def outside(working, now):
     """The periods without work, as far back as locations are kept."""
-    zone, start, away = ZoneInfo(os.environ["WORK_TIMEZONE"]), now - KEPT, set(off)
-    working = []
-    for back in range(KEPT.days + 1, -1, -1):
-        day = now.date() - timedelta(days=back)
-        for days, begins, ends in shifts:
-            if WEEK[day.weekday()] in days and day not in away:
-                until = day + timedelta(days=ends <= begins)
-                working.append((datetime.combine(day, begins, zone), datetime.combine(until, ends, zone)))
+    start = now - KEPT
     for begins, ends in sorted(working):
         if begins > start:
             yield start, min(begins, now)
@@ -162,12 +192,12 @@ def outside(shifts, off, now):
 
 def sync_calendars(company, people, now):
     """The Traccar calendar of each person, by staff record."""
-    login, off, weeks = company["traccar"], days_off(company, people, now), working_weeks(company, people)
+    login = company["traccar"]
     known = {entry["name"]: entry for entry in call("GET", f"{TRACCAR}/calendars", login)}
     phones = {phone["calendarId"]: phone["id"] for phone in call("GET", f"{TRACCAR}/devices", login)}
     ids = {}
-    for person, shifts in weeks.items():
-        entry, data = known.get(person), calendar(shifts, off[person])
+    for person, working in working_hours(company, people, now).items():
+        entry, data = known.get(person), calendar(working)
         if entry is None:
             entry = call("POST", f"{TRACCAR}/calendars", login, {"name": person, "data": data})
             print("added working hours", flush=True)
@@ -177,8 +207,8 @@ def sync_calendars(company, people, now):
             print("changed working hours", flush=True)
         # Once the phone follows this calendar, and until it has succeeded.
         if entry["id"] in phones and not entry["attributes"].get("cleaned"):
-            for begins, ends in outside(shifts, off[person], now):
-                begins, ends = (f"{at.astimezone(timezone.utc):%Y-%m-%dT%H:%M:%SZ}" for at in (begins, ends))
+            for begins, ends in outside(working, now):
+                begins, ends = (utc(at, "%Y-%m-%dT%H:%M:%SZ") for at in (begins, ends))
                 query = urllib.parse.urlencode({"deviceId": phones[entry["id"]], "from": begins, "to": ends})
                 call("DELETE", f"{TRACCAR}/positions?{query}", login)
             call("PUT", f"{TRACCAR}/calendars/{entry['id']}", login, {**entry, "attributes": {"cleaned": True}})
