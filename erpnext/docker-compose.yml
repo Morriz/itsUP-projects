@@ -102,12 +102,13 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-migrate:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.4-signin1
+    image: &erpnext_image morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.4-signin1
     entrypoint:
       - bash
-      - -c
     command:
-      - bench --site all migrate
+      - /opt/erpnext/migrate.sh
+    environment:
+      ERPNEXT_IMAGE: *erpnext_image
     networks:
       - default
     restart: 'no'
@@ -115,6 +116,7 @@ services:
       erpnext-create-sites:
         condition: service_completed_successfully
     volumes:
+      - ./files/migrate.sh:/opt/erpnext/migrate.sh:ro
       - ./sites:/home/frappe/frappe-bench/sites
       - ./logs:/home/frappe/frappe-bench/logs
 
