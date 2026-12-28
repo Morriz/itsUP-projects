@@ -62,3 +62,58 @@ jq -c '.[]' "$SITES_FILE" | while IFS= read -r site; do
     fi
   done
 done
+
+# Apply only explicitly managed accounts. A null entry withdraws that account's binding.
+if [[ -n ${CALENDAR_PUBLISHER_BINDINGS_B64:-} ]]; then
+  env/bin/python - "$SITES_FILE" <<'PY'
+import base64
+import json
+import os
+import sys
+from pathlib import Path
+
+import frappe
+from frappe.installer import update_site_config
+
+key = "calendar_publisher_bindings"
+declared = {entry["name"] for entry in json.loads(Path(sys.argv[1]).read_text())}
+changes = json.loads(base64.b64decode(os.environ.pop("CALENDAR_PUBLISHER_BINDINGS_B64"), validate=True))
+if not isinstance(changes, dict) or not changes.keys() <= declared:
+    raise SystemExit("Calendar bindings must address declared sites")
+
+for site, accounts in changes.items():
+    if not isinstance(accounts, dict) or not accounts:
+        raise SystemExit("Expected a mapping of calendar accounts")
+    for user, binding in accounts.items():
+        if not user or user != user.strip().lower() or "@" not in user:
+            raise SystemExit("Invalid calendar account")
+        if binding is not None and (
+            not isinstance(binding, dict)
+            or binding.get("site_fqdn") != site
+            or not binding.get("company")
+            or not binding.get("display_name_field")
+            or type(binding.get("absences")) is not bool
+        ):
+            raise SystemExit("Invalid or mismatched calendar binding")
+
+for site, accounts in changes.items():
+    frappe.init(site=site, sites_path="sites")
+    try:
+        path = Path(frappe.local.site_path) / "site_config.json"
+        current = json.loads(path.read_text()).get(key, {})
+        if not isinstance(current, dict):
+            raise SystemExit("Unexpected calendar configuration")
+        updated = current.copy()
+        for user, binding in accounts.items():
+            if binding is None:
+                updated.pop(user, None)
+            else:
+                updated[user] = binding
+        if updated != current:
+            update_site_config(key, updated, validate=False)
+            if json.loads(path.read_text()).get(key) != updated:
+                raise SystemExit("Calendar configuration read-back failed")
+    finally:
+        frappe.destroy()
+PY
+fi
