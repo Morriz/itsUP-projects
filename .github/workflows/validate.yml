@@ -1,0 +1,12 @@
+name: Validate
+
+# Checks the configuration of a pull request before a merge deploys it.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: InstruktAI/itsUP/.github/workflows/validate.yml@main
