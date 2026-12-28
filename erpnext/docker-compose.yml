@@ -46,7 +46,7 @@ services:
       - ./redis-queue:/data
 
   erpnext-configurator:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.4-signin1
+    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
     entrypoint:
       - bash
     command:
@@ -79,7 +79,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-create-sites:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.4-signin1
+    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
     entrypoint:
       - bash
     command:
@@ -102,7 +102,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-migrate:
-    image: &erpnext_image morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.4-signin1
+    image: &erpnext_image morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
     entrypoint:
       - bash
     command:
@@ -121,7 +121,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-backend:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.4-signin1
+    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -141,7 +141,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-websocket:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.4-signin1
+    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
     command:
       - node
       - /home/frappe/frappe-bench/apps/frappe/socketio.js
@@ -156,7 +156,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-queue-long:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.4-signin1
+    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -176,7 +176,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-queue-short:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.4-signin1
+    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -196,7 +196,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-scheduler:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.4-signin1
+    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -214,7 +214,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-frontend:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.4-signin1
+    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
     command:
       - nginx-entrypoint.sh
     environment:
