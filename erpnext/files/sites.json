@@ -7,7 +7,8 @@
     "name": "sandbox.erpnext.instrukt.ai",
     "admin_password_env": "SANDBOX_ADMIN_PASSWORD",
     "apps": [
-      "hrms"
+      "hrms",
+      "site_blueprint"
     ]
   },
   {
