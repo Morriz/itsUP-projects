@@ -9,6 +9,7 @@ bench set-config -g redis_cache "redis://$REDIS_CACHE"
 bench set-config -g redis_queue "redis://$REDIS_QUEUE"
 bench set-config -g redis_socketio "redis://$REDIS_QUEUE"
 bench set-config -gp socketio_port "$SOCKETIO_PORT"
+bench set-config -g chromium_path /usr/lib/chromium/chromium-headless-shell
 bench set-config -g webserver_host "${BACKEND%:*}"
 bench set-config -gp webserver_port "${BACKEND##*:}"
 
