@@ -46,7 +46,7 @@ services:
       - ./redis-queue:/data
 
   erpnext-configurator:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
+    image: morriz/erpnext-hrms:1.0.0
     entrypoint:
       - bash
     command:
@@ -57,6 +57,7 @@ services:
       - REDIS_CACHE=erpnext-redis-cache:6379
       - REDIS_QUEUE=erpnext-redis-queue:6379
       - SOCKETIO_PORT=9000
+      - BACKEND=erpnext-backend:8000
       - SMTP_HOST=${SMTP_HOST}
       - SMTP_PORT=${SMTP_PORT}
       - SMTP_USER=${SMTP_USER}
@@ -79,7 +80,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-create-sites:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
+    image: morriz/erpnext-hrms:1.0.0
     entrypoint:
       - bash
     command:
@@ -103,7 +104,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-migrate:
-    image: &erpnext_image morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
+    image: &erpnext_image morriz/erpnext-hrms:1.0.0
     entrypoint:
       - bash
     command:
@@ -122,7 +123,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-backend:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
+    image: morriz/erpnext-hrms:1.0.0
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -142,10 +143,13 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-websocket:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
+    image: morriz/erpnext-hrms:1.0.0
     command:
       - node
       - /home/frappe/frappe-bench/apps/frappe/socketio.js
+    environment:
+      # Must name the address that configure.sh writes; the container checks it.
+      - BACKEND=erpnext-backend:8000
     networks:
       - default
     restart: unless-stopped
@@ -157,7 +161,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-queue-long:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
+    image: morriz/erpnext-hrms:1.0.0
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -177,7 +181,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-queue-short:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
+    image: morriz/erpnext-hrms:1.0.0
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -197,7 +201,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-scheduler:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
+    image: morriz/erpnext-hrms:1.0.0
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -215,9 +219,12 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-frontend:
-    image: morriz/erpnext-hrms:v16.55.0-hrms16.53.2-blueprint0.2.7-signin1
+    image: morriz/erpnext-hrms:1.0.0
     command:
       - nginx-entrypoint.sh
+    # Lets nginx finish the requests it is serving; it gives them 8 seconds.
+    stop_signal: SIGQUIT
+    stop_grace_period: 15s
     environment:
       - BACKEND=erpnext-backend:8000
       - FRAPPE_SITE_NAME_HEADER=$$host
@@ -228,6 +235,8 @@ services:
       - UPSTREAM_REAL_IP_RECURSIVE=off
       - PROXY_READ_TIMEOUT=120
       - CLIENT_MAX_BODY_SIZE=50m
+      # The proxy ends https and is the only way in from outside.
+      - TRUST_UPSTREAM_FORWARDED_PROTO=on
     expose:
       - 8080/tcp
     networks:
