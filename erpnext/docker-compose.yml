@@ -48,7 +48,7 @@ services:
       - ./redis-queue:/data
 
   erpnext-configurator:
-    image: morriz/erpnext-hrms:1.0.0@sha256:575fe9bdc04356e1be9ea1ee2068074171b703efa274febb96028c6cad34d773
+    image: morriz/erpnext-hrms:1.0.1@sha256:65023ccbcc8e090e5588348815b810a2e0fc7d5e7cb67ec4ece007672d18f11e
     entrypoint:
       - bash
     command:
@@ -82,7 +82,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-create-sites:
-    image: morriz/erpnext-hrms:1.0.0@sha256:575fe9bdc04356e1be9ea1ee2068074171b703efa274febb96028c6cad34d773
+    image: morriz/erpnext-hrms:1.0.1@sha256:65023ccbcc8e090e5588348815b810a2e0fc7d5e7cb67ec4ece007672d18f11e
     entrypoint:
       - bash
     command:
@@ -106,7 +106,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-migrate:
-    image: &erpnext_image morriz/erpnext-hrms:1.0.0@sha256:575fe9bdc04356e1be9ea1ee2068074171b703efa274febb96028c6cad34d773
+    image: &erpnext_image morriz/erpnext-hrms:1.0.1@sha256:65023ccbcc8e090e5588348815b810a2e0fc7d5e7cb67ec4ece007672d18f11e
     entrypoint:
       - bash
     command:
@@ -125,7 +125,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-backend:
-    image: morriz/erpnext-hrms:1.0.0@sha256:575fe9bdc04356e1be9ea1ee2068074171b703efa274febb96028c6cad34d773
+    image: morriz/erpnext-hrms:1.0.1@sha256:65023ccbcc8e090e5588348815b810a2e0fc7d5e7cb67ec4ece007672d18f11e
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -145,7 +145,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-websocket:
-    image: morriz/erpnext-hrms:1.0.0@sha256:575fe9bdc04356e1be9ea1ee2068074171b703efa274febb96028c6cad34d773
+    image: morriz/erpnext-hrms:1.0.1@sha256:65023ccbcc8e090e5588348815b810a2e0fc7d5e7cb67ec4ece007672d18f11e
     command:
       - node
       - /home/frappe/frappe-bench/apps/frappe/socketio.js
@@ -163,7 +163,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-queue-long:
-    image: morriz/erpnext-hrms:1.0.0@sha256:575fe9bdc04356e1be9ea1ee2068074171b703efa274febb96028c6cad34d773
+    image: morriz/erpnext-hrms:1.0.1@sha256:65023ccbcc8e090e5588348815b810a2e0fc7d5e7cb67ec4ece007672d18f11e
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -183,7 +183,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-queue-short:
-    image: morriz/erpnext-hrms:1.0.0@sha256:575fe9bdc04356e1be9ea1ee2068074171b703efa274febb96028c6cad34d773
+    image: morriz/erpnext-hrms:1.0.1@sha256:65023ccbcc8e090e5588348815b810a2e0fc7d5e7cb67ec4ece007672d18f11e
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -203,7 +203,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-scheduler:
-    image: morriz/erpnext-hrms:1.0.0@sha256:575fe9bdc04356e1be9ea1ee2068074171b703efa274febb96028c6cad34d773
+    image: morriz/erpnext-hrms:1.0.1@sha256:65023ccbcc8e090e5588348815b810a2e0fc7d5e7cb67ec4ece007672d18f11e
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -221,7 +221,7 @@ services:
       - ./logs:/home/frappe/frappe-bench/logs
 
   erpnext-frontend:
-    image: morriz/erpnext-hrms:1.0.0@sha256:575fe9bdc04356e1be9ea1ee2068074171b703efa274febb96028c6cad34d773
+    image: morriz/erpnext-hrms:1.0.1@sha256:65023ccbcc8e090e5588348815b810a2e0fc7d5e7cb67ec4ece007672d18f11e
     command:
       - nginx-entrypoint.sh
     # Lets nginx finish the requests it is serving; it gives them 8 seconds.
