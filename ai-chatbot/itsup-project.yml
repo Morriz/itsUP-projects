@@ -4,6 +4,4 @@ ingress:
     router: http
     port: 3000
     tls:
-      main: auth.instrukt.ai
-      sans:
-        - storytrail.instrukt.ai
+      main: storytrail.instrukt.ai
