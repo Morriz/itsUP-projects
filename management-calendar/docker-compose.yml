@@ -1,0 +1,33 @@
+services:
+  management-publisher:
+    image: python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
+    restart: unless-stopped
+    # Match the existing background workers until dns-fallback-off-proxynet ships.
+    dns: [1.1.1.1, 9.9.9.9]
+    init: true
+    stop_grace_period: 330s
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, KILL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,exec,mode=1777,size=384m
+    volumes:
+      - ./files:/release:ro
+      - ./data:/data
+    environment:
+      CONFIG_B64: ${CONFIG_B64}
+      READER_B64: ${READER_B64}
+      GRANT_B64: ${GRANT_B64}
+      ENVELOPE_B64: ${ENVELOPE_B64}
+      OWNERSHIP_B64: ${OWNERSHIP_B64}
+      FEED: management
+      BINDING_B64: ${BINDING_B64}
+      PUBLISH_MODE: preview
+    command: ["python", "-IB", "/release/bootstrap.py"]
+    healthcheck:
+      test: ["CMD-SHELL", "find /tmp/success -mmin -60 -type f -print 2>/dev/null | grep -q ."]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 6m
