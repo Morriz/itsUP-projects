@@ -1,6 +1,6 @@
 # Business calendar publisher
 
-This service runs the unmodified [ERPNext calendar publisher 0.2.0 source and build tools](https://github.com/InstruktAI/erpnext-ops/tree/81a6c1c61b42f8ac12432b5259e511c2f4bbc568/apps/calendar_publisher) under GPL-3.0. See COPYING. The archive includes the Python 3.13 Linux ARM64 wheelhouse and pinned dependency hashes. The dependency wheels retain their upstream licensing information.
+This service runs the unmodified [ERPNext calendar publisher 0.3.0 source and build tools](https://github.com/InstruktAI/erpnext-ops/tree/1034933f4a7ff7f66685d8167a1c8265a05f545c/apps/calendar_publisher) under GPL-3.0. See COPYING. The archive includes the Python 3.13 Linux ARM64 wheelhouse and pinned dependency hashes. The dependency wheels retain their upstream licensing information.
 
 The process starts with an offline installation and drops privileges before unpacking the release. Preview mode checks the source and destination and computes changes without publishing. Run mode requires every selected mapping enabled in the protected configuration. Each deployment serves one calendar and one reader group. Each cycle checks access before proceeding. Inspect the aggregate operation counts and exit codes in the service logs. A failed operation or an hour without success fails the health check.
 

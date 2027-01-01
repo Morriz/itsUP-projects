@@ -18,7 +18,7 @@ stopping = threading.Event()
 signal.signal(signal.SIGTERM, lambda *_: stopping.set())
 
 verify_release_bundle(Path("/release/publisher.tar.gz"),
-                      expected_sha256="7498ba0a1049363dbcfc04d74ff47b2a1a83d48b91c135d3c7adf513d4d59307")
+                      expected_sha256="c522797f30b7de1ab28d081c3a0505a982198007b679f50e1f8b61de57d86a96")
 data = Path("/data")
 private = Path("/tmp/private")
 private.mkdir(mode=0o700, exist_ok=True)
