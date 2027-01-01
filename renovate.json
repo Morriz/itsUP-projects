@@ -1,0 +1,12 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>InstruktAI/itsUP//renovate/desired-state"],
+  "packageRules": [
+    {
+      "description": "Own images on a floating tag are released by the pipeline that builds them.",
+      "matchPackageNames": ["morriz/**"],
+      "matchCurrentValue": "/^(main|latest)$/",
+      "enabled": false
+    }
+  ]
+}

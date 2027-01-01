@@ -1,0 +1,15 @@
+name: Validate
+
+# Checks the configuration of a pull request before a merge deploys it. The run
+# on main keeps the package cache that every pull request starts from.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: InstruktAI/itsUP/.github/workflows/validate.yml@main
