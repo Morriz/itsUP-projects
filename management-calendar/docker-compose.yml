@@ -23,7 +23,7 @@ services:
       OWNERSHIP_B64: ${OWNERSHIP_B64}
       FEED: management
       BINDING_B64: ${BINDING_B64}
-      PUBLISH_MODE: preview
+      PUBLISH_MODE: run
     command: ["python", "-IB", "/release/bootstrap.py"]
     healthcheck:
       test: ["CMD-SHELL", "find /tmp/success -mmin -60 -type f -print 2>/dev/null | grep -q ."]
