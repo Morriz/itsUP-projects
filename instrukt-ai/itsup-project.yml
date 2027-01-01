@@ -1,4 +1,4 @@
-enabled: true
+enabled: false
 ingress:
   - service: instrukt-ai-qdrant
     router: http
